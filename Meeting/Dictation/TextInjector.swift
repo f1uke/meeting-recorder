@@ -2,10 +2,43 @@ import AppKit
 import CoreGraphics
 
 /// Injects transcribed text into whatever field currently has focus in the
-/// frontmost app, by round-tripping through the general pasteboard and
-/// posting a synthetic Command-V. Save/restore keeps the user's clipboard
-/// intact. Never activates this app, so the target field keeps focus.
+/// frontmost app. Whole-clip engines paste (pasteboard round-trip plus a
+/// synthetic Command-V, clipboard restored). The live engine types each new
+/// piece as Unicode key events so the clipboard is never touched mid-speech.
+/// Never activates this app, so the target field keeps focus.
 enum TextInjector {
+    /// Stamped on every key event `type(_:)` posts (`eventSourceUserData`) so the
+    /// dictation hotkey tap can tell them from the user's own keys.
+    static let syntheticEventTag: Int64 = 0x4D45_4554  // "MEET"
+
+    private static let typingQueue = DispatchQueue(label: "dev.fluke.meeting.dictation.typing")
+
+    /// Types `text` at the cursor, one grapheme cluster per key event so Thai vowels and
+    /// tone marks always travel with their base letter. Calls are typed in order.
+    static func type(_ text: String) {
+        guard !text.isEmpty else { return }
+        typingQueue.async {
+            let source = CGEventSource(stateID: .privateState)
+            source?.userData = syntheticEventTag
+            for cluster in text {
+                postUnicode(Array(String(cluster).utf16), source: source)
+            }
+        }
+    }
+
+    /// A key event carries at most 20 UTF-16 units.
+    private static func postUnicode(_ units: [UniChar], source: CGEventSource?) {
+        for start in stride(from: 0, to: units.count, by: 20) {
+            let chunk = Array(units[start..<min(start + 20, units.count)])
+            for keyDown in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: keyDown) else { continue }
+                event.flags = []
+                event.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: chunk)
+                event.post(tap: .cgSessionEventTap)
+            }
+        }
+    }
+
     /// Concatenate segment texts into one clean line: trim each, join with a
     /// single space, collapse internal whitespace runs.
     static func joinSegments(_ segments: [TranscriptSegment]) -> String {

@@ -19,7 +19,15 @@ final class MicRecorder: @unchecked Sendable {
     /// `deviceUID` pins the engine to a specific audio device (matched by
     /// its stable `kAudioDevicePropertyDeviceUID`). `nil` falls back to the
     /// system default — same behavior we shipped before Settings landed.
-    func start(url: URL, deviceUID: String? = nil, rmsBuffer: RMSRingBuffer? = nil) throws {
+    ///
+    /// `pcmSink` receives every input buffer on the tap thread, after it is written to the file.
+    /// Dictation uses it to stream audio to the live engine while the file stays the fallback.
+    func start(
+        url: URL,
+        deviceUID: String? = nil,
+        rmsBuffer: RMSRingBuffer? = nil,
+        pcmSink: (@Sendable (AVAudioPCMBuffer) -> Void)? = nil
+    ) throws {
         let engine = AVAudioEngine()
         let input = engine.inputNode
 
@@ -109,6 +117,7 @@ final class MicRecorder: @unchecked Sendable {
             if let levels {
                 levels.push(RMSRingBuffer.computeNormalized(buffer: buffer))
             }
+            pcmSink?(buffer)
         }
 
         try engine.start()

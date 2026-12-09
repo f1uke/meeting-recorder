@@ -42,6 +42,27 @@ Grab the latest **`.dmg`** or **`.zip`** from the [Releases page](https://github
 - **Transcript viewer** with synced AVPlayer, search-aware diarized segments, marked moments, speaker samples, and Quick Look previews for captured screenshots
 - **Per-meeting overrides** — titles, tags, custom speaker names persist in `library.json` separate from the immutable raw recording
 
+### Voice dictation
+- **Double-tap Ctrl anywhere** to dictate into the focused field; double-tap again or pause to stop, Esc stops too (text already typed stays)
+- **Live typing with Paxa PoopeyASR** (default): text appears in the field while you speak, on this Mac, ~35 ms after you stop. Numbers come out as words and there is no punctuation. Needs the setup below
+- **Gemini 2.5 Pro** as an option in Settings: better formatting, inserted a few seconds after you stop
+- Without PoopeyASR set up, dictation falls back to WhisperKit `large-v3-turbo` after you stop
+
+#### PoopeyASR setup (developer machines only)
+
+PoopeyASR runs as a Python sidecar from a venv outside the app bundle, so it **only works on a Mac that ran the setup script**. It is not available in the `.dmg` / `.zip` from GitHub Releases; those builds use the fallback.
+
+```bash
+brew install python@3.11
+# accept the terms at https://huggingface.co/paxalabs/paxa-poopeyasr-50m, then:
+hf auth login
+tools/poopeyasr/setup.sh   # ~1 GB venv + 54 MB int8 weights in ~/Library/Application Support/dev.fluke.meeting/PoopeyASR/
+```
+
+The sidecar starts on the first double-tap (~1 s; speech is buffered meanwhile), stays warm, and quits after 10 minutes idle or with the app. Settings > Dictation says when setup is missing.
+
+Paxa PoopeyASR by Paxa Labs ([model](https://huggingface.co/paxalabs/paxa-poopeyasr-50m)): weights © 2026 Paxa Labs under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), code under Apache 2.0.
+
 ## Requirements
 
 - macOS 15 (Sequoia) or later
