@@ -103,6 +103,9 @@ final class DictationHotkeyMonitor: @unchecked Sendable {
             lastControlDown = controlDown
 
         case .keyDown:
+            // Text the live engine types must not count as the user's input,
+            // or it would reset a double-tap the user is making to stop.
+            if event.getIntegerValueField(.eventSourceUserData) == TextInjector.syntheticEventTag { return }
             let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
             if keyCode == 53 {          // Esc
                 onCancel()

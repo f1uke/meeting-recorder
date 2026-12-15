@@ -976,7 +976,7 @@ private struct DictationTab: View {
             SettingsSection(label: "Voice dictation") {
                 ToggleRow(
                     title: "Enable system-wide dictation",
-                    description: "Double-tap Ctrl to start and stop. It also stops after a short silence. Press Esc to cancel.",
+                    description: "Double-tap Ctrl to start and stop. It also stops after a short silence. Esc stops too; text already typed stays.",
                     isOn: Binding(
                         get: { prefs.dictationEnabled },
                         set: { prefs.dictationEnabled = $0 }
@@ -1011,10 +1011,17 @@ private struct DictationTab: View {
                 )
                 .disabled(!prefs.dictationEnabled)
 
+                if !poopeyInstalled {
+                    Divider().opacity(0.4)
+                    InlineNote(
+                        text: "PoopeyASR is not set up on this Mac, so dictation uses WhisperKit turbo after you stop. Run tools/poopeyasr/setup.sh from the repo to type live.",
+                        tone: .warning
+                    )
+                }
                 if prefs.dictationEngine == .gemini && prefs.geminiAPIKey.isEmpty {
                     Divider().opacity(0.4)
                     InlineNote(
-                        text: "No Gemini API key is set (Transcription tab). Dictation will fall back to the local model until you add one.",
+                        text: "No Gemini API key is set (Transcription tab). Dictation uses the on-device engine until you add one.",
                         tone: .info
                     )
                 }
@@ -1039,6 +1046,8 @@ private struct DictationTab: View {
     private var engineDescription: String {
         prefs.dictationEngine.description
     }
+
+    private var poopeyInstalled: Bool { PoopeyInstall.standard.isInstalled }
 }
 
 // =============================================================================
@@ -1806,6 +1815,9 @@ private struct AboutTab: View {
             SettingsSection(label: "Credits") {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Transcription powered by **WhisperKit** + **SpeakerKit** by Argmax, Inc.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.textDim)
+                    Text("Dictation uses **Paxa PoopeyASR by Paxa Labs** ([model](https://huggingface.co/paxalabs/paxa-poopeyasr-50m)). Weights © 2026 Paxa Labs, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).")
                         .font(.system(size: 12))
                         .foregroundStyle(Color.textDim)
                     Text("Recording uses Apple ScreenCaptureKit + Core Audio HAL.")

@@ -92,6 +92,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         return response == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
     }
 
+    /// The PoopeyASR sidecar quits with the app (it would also exit on stdin EOF).
+    func applicationWillTerminate(_ notification: Notification) {
+        attachedState?.dictation.shutdown()
+    }
+
     /// Reference to the attached `AppState`, kept around so the quit
     /// handler can ask the queue whether anything's in flight.
     private weak var attachedState: AppState?

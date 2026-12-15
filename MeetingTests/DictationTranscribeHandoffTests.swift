@@ -79,9 +79,11 @@ final class GeminiProviderDictationModeTests: XCTestCase {
     func test_factory_buildsNonDiarizingGeminiForDictation() {
         let cfg = DictationProviderConfig(engine: .gemini, geminiKey: "k",
                                           geminiModel: "gemini-2.5-pro", glossary: "",
-                                          localModel: "large-v3-turbo")
-        let made = DictationProviderFactory.make(config: cfg)
-        XCTAssertFalse(made.provider.name.contains("SpeakerKit"),
+                                          poopeyInstalled: true)
+        guard case .clip(let provider) = DictationProviderFactory.route(config: cfg) else {
+            return XCTFail("Gemini with a key transcribes the clip")
+        }
+        XCTAssertFalse(provider.name.contains("SpeakerKit"),
                        "dictation must not carry the diarization surface")
     }
 }

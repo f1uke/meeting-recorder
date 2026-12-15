@@ -210,9 +210,9 @@ final class AppPreferences: ObservableObject {
     }
 
     /// Which backend transcribes a dictation utterance. Independent of the
-    /// meeting `transcriptionEngine`. Defaults to Gemini 2.5 Pro (highest
-    /// quality on Thai-English); falls back to local automatically when no
-    /// Gemini key is configured.
+    /// meeting `transcriptionEngine`. Defaults to PoopeyASR, typed live on
+    /// this Mac; an unknown stored value (the old `local`) maps to it too.
+    /// `DictationProviderFactory.route` handles a missing key or setup.
     @Published var dictationEngine: DictationEngine {
         didSet { UserDefaults.standard.set(dictationEngine.rawValue, forKey: Keys.dictationEngine) }
     }
@@ -296,7 +296,7 @@ final class AppPreferences: ObservableObject {
         self.dictationEnabled = UserDefaults.standard.bool(forKey: Keys.dictationEnabled)
         self.dictationEngine = DictationEngine(
             rawValue: UserDefaults.standard.string(forKey: Keys.dictationEngine) ?? ""
-        ) ?? .gemini
+        ) ?? .poopeyASR
         self.dictationLanguage = TranscriptionLanguage(
             rawValue: UserDefaults.standard.string(forKey: Keys.dictationLanguage) ?? ""
         ) ?? .thai
